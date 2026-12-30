@@ -1,0 +1,75 @@
+{
+  "name": "blip-build",
+  "private": true,
+  "version": "1.1.0",
+  "description": "blip video editor",
+  "scripts": {
+    "postinstall": "npm install --prefix app --no-audit --no-fund",
+    "prepare-app": "node scripts/prepare.js",
+    "start": "npm run prepare-app && electron app",
+    "dist": "npm run prepare-app && electron-builder --win nsis --x64 --publish never",
+    "bump": "node scripts/bump.js"
+  },
+  "build": {
+    "appId": "app.blip.desktop",
+    "productName": "blip",
+    "electronVersion": "45.8.2",
+    "directories": {
+      "app": "app",
+      "output": "dist",
+      "buildResources": "build"
+    },
+    "npmRebuild": false,
+    "compression": "maximum",
+    "electronLanguages": [
+      "en-US"
+    ],
+    "publish": [
+      {
+        "provider": "github",
+        "owner": "rynsockhands",
+        "repo": "blip"
+      }
+    ],
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "icon": "build/icon.ico"
+    },
+    "nsis": {
+      "oneClick": true,
+      "perMachine": false,
+      "include": "build/installer.nsh",
+      "artifactName": "blip-setup.exe",
+      "createDesktopShortcut": true,
+      "shortcutName": "blip",
+      "deleteAppDataOnUninstall": false
+    }
+  },
+  "devDependencies": {
+    "@fontsource/anton": "^6.0.1",
+    "@fontsource/bangers": "^6.0.1",
+    "@fontsource/bebas-neue": "^6.0.0",
+    "@fontsource/caveat": "^6.0.1",
+    "@fontsource/figtree": "^6.0.0",
+    "@fontsource/fredoka": "^6.0.0",
+    "@fontsource/luckiest-guy": "^6.0.0",
+    "@fontsource/montserrat": "^6.0.1",
+    "@fontsource/orbitron": "^6.0.0",
+    "@fontsource/oswald": "^6.0.1",
+    "@fontsource/permanent-marker": "^6.0.0",
+    "@fontsource/playfair-display": "^6.0.1",
+    "@fontsource/press-start-2p": "^6.0.0",
+    "@fontsource/russo-one": "^6.0.0",
+    "@fontsource/special-elite": "^6.0.0",
+    "@fontsource/vt323": "^6.0.1",
+    "electron": "^45.8.2",
+    "electron-builder": "^26.18.0"
+  }
+}

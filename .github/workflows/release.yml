@@ -1,0 +1,80 @@
+# Builds the Windows installer and tests it on a real Windows machine after every push to main.
+# When the version number is new, it also adds the tag (such as v1.1.0) and publishes the release that blip updates from.
+name: Build and release
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Is this a new version?
+        id: version
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          v=$(node -p "require('./package.json').version")
+          echo "tag=v$v" >> "$GITHUB_OUTPUT"
+          if gh release view "v$v" >/dev/null 2>&1; then echo "new=no" >> "$GITHUB_OUTPUT"; echo "v$v is already released, so this only tests the build."; else echo "new=yes" >> "$GITHUB_OUTPUT"; node scripts/notes.js > notes.md; cat notes.md; fi
+
+      - run: npm ci
+      - run: npm run dist
+
+      - name: Install it and open a video
+        shell: pwsh
+        timeout-minutes: 6
+        run: |
+          Start-Process dist\blip-setup.exe -ArgumentList '/S' -Wait
+          $cmd = (Get-ItemProperty 'HKCU:\Software\Classes\blip.video\shell\open\command').'(default)'
+          Write-Host "Open with runs: $cmd"
+          $exe = ($cmd -split '"')[1]
+          if (-not (Test-Path $exe)) { throw "blip was not installed at $exe" }
+          $want = node -p "require('./package.json').version"
+          $got = (Get-Item $exe).VersionInfo.FileVersion
+          if ($got -ne $want) { throw "The installed app says $got, not $want" }
+          if (-not (Test-Path (Join-Path (Split-Path $exe) 'resources\app-update.yml'))) { throw 'The updater settings are missing' }
+          Get-Process blip -ErrorAction SilentlyContinue | Stop-Process -Force
+          Start-Process $exe -ArgumentList "`"$PWD\docs\sample.mp4`""
+          Start-Sleep 20
+          $win = Get-Process blip | Where-Object MainWindowHandle -ne 0
+          if (-not $win) { throw 'blip did not open a window' }
+          Add-Type -AssemblyName System.Windows.Forms, System.Drawing
+          $b = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
+          $img = New-Object System.Drawing.Bitmap $b.Width, $b.Height
+          [System.Drawing.Graphics]::FromImage($img).CopyFromScreen(0, 0, 0, 0, $img.Size)
+          $img.Save("$PWD\dist\windows.png")
+          Get-Process blip | Stop-Process -Force
+
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: blip-windows
+          path: |
+            dist/blip-setup.exe
+            dist/windows.png
+          retention-days: 14
+
+      - name: Tag it and publish the release
+        if: steps.version.outputs.new == 'yes' && github.ref == 'refs/heads/main'
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "${{ steps.version.outputs.tag }}" dist/blip-setup.exe dist/blip-setup.exe.blockmap dist/latest.yml --target "$GITHUB_SHA" --title "blip ${{ steps.version.outputs.tag }}" --notes-file notes.md --latest

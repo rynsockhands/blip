@@ -1,0 +1,12 @@
+{
+  "name": "blip",
+  "productName": "blip",
+  "version": "1.1.0",
+  "description": "blip video editor",
+  "author": "blip",
+  "main": "main.js",
+  "license": "UNLICENSED",
+  "dependencies": {
+    "electron-updater": "6.8.11"
+  }
+}

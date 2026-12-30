@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>blip</title>
+<meta name="claude:search" content="blip is a simple video editor in the browser, in the style of Clipchamp, made for trimming and sharing game clips. It has a timeline with as many video and audio tracks as needed, with snapping, split, trim, join and delete-a-section tools, separate audio, crop and reframe, captions, transitions, speed, noise reduction, color correction and grading. The export window shows the file size of every resolution from 360p to 4K and flags files too big for Discord. Several videos can be open in tabs, and sound alone can be exported as MP3.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&family=Fredoka:wght@400;600;700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anton&family=Bangers&family=Bebas+Neue&family=Caveat:wght@400;700&family=Luckiest+Guy&family=Montserrat:wght@400;700&family=Orbitron:wght@400;700&family=Oswald:wght@400;700&family=Permanent+Marker&family=Playfair+Display:wght@400;700&family=Press+Start+2P&family=Russo+One&family=Special+Elite&family=VT323&display=swap">
+<link rel="stylesheet" href="style.css">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='6.700 6.750 35.650 35.650'%3E%3Cpath d='M15.450 30V10' fill='none' stroke='%232f86ff' stroke-width='6.500' stroke-linecap='round'/%3E%3Ccircle cx='24.600' cy='30' r='12.400' fill='%232f86ff'/%3E%3Cg fill='%23fff'%3E%3Crect x='19' y='26' width='3.800' height='7.700' rx='1.900'/%3E%3Crect x='27.600' y='26' width='3.800' height='7.700' rx='1.900'/%3E%3C/g%3E%3C/svg%3E">
+<script type="importmap">{"imports":{"mediabunny":"./lib/mediabunny.js"}}</script>
+</head>
+<body>
+<claude-header id="head">
+  <h1><button id="bMenu" popovertarget="mMain" aria-label="blip menu"><span class="wm"><svg class="bm" viewBox="12.2 6.75 24.8 35.65" aria-hidden="true"><g class="bb"><path d="M15.45 30V10" fill="none" stroke="var(--brand)" stroke-width="6.5" stroke-linecap="round"/><circle cx="24.6" cy="30" r="12.4" fill="var(--brand)"/><g class="be" fill="#fff"><rect x="19" y="26" width="3.8" height="7.7" rx="1.9"/><rect x="27.6" y="26" width="3.8" height="7.7" rx="1.9"/></g></g></svg><b>lip</b></span><svg class="car" viewBox="0 0 12 12" aria-hidden="true"><path d="M2.5 4.5 6 8l3.5-3.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button></h1>
+  <div id="docs" role="tablist" aria-label="Open videos"></div>
+  <span id="saved" role="status"></span>
+  <button id="bUndo" class="t" title="Undo (Ctrl+Z)" aria-label="Undo"></button><button id="bRedo" class="t" title="Redo (Ctrl+Y)" aria-label="Redo"></button>
+  <button id="bUpd" hidden></button><button id="bInst" hidden>Install as app</button>
+  <button id="bExport" class="pri" title="Export (Ctrl+E)">Export</button>
+</claude-header>
+
+<main id="main">
+  <aside id="lib" aria-label="Library">
+    <div class="seg" id="libTabs" role="tablist"><button role="tab" data-l="media">Media</button><button role="tab" data-l="text">Text</button><button role="tab" data-l="trans">Transitions</button></div>
+    <div data-lp="media"><button id="bAdd" class="pri wide">Add videos, music or pictures</button><p class="note" id="libNote">You can also drop files anywhere in the window. They stay on this computer.</p><div id="bin"></div></div>
+    <div data-lp="text" hidden><h2>Add text</h2><div id="presets"></div><h2>Captions</h2><div class="ord"><button id="cAdd">Add caption here</button><button id="cSrt">Open caption file</button></div><button id="cPaste" class="full">Paste a script…</button><p class="note" id="cNote">Captions are short lines shown at the bottom. Click one to jump to it.</p><div id="caps"></div></div>
+    <div data-lp="trans" hidden><p class="note" id="trNote">Click one to put it on the cut closest to the timeline marker. Point at one to see it move.</p><div id="trs"></div><button class="full" id="trAll">Use the last one on every cut</button></div>
+  </aside>
+  <section id="stage" aria-label="Preview">
+    <div id="view"><div id="frame"><canvas id="cv" aria-label="Video preview"></canvas><div id="ov"></div></div>
+      <div id="empty"><svg viewBox="12.2 6.75 24.8 35.65" aria-hidden="true"><path d="M15.45 30V10" fill="none" stroke="var(--brand)" stroke-width="6.5" stroke-linecap="round"/><circle cx="24.6" cy="30" r="12.4" fill="var(--brand)"/><g class="be" fill="#fff"><rect x="19" y="26" width="3.8" height="7.7" rx="1.9"/><rect x="27.6" y="26" width="3.8" height="7.7" rx="1.9"/></g></svg><b>Drop a clip here</b><span>MP4, MOV, MKV and WebM recordings all work, plus music and pictures.</span><button class="pri" id="bAdd2">Choose files</button></div></div>
+    <div id="cropBar" hidden></div>
+    <div id="play">
+      <span class="g"><button class="t only-s" id="oLib" title="Media, text and transitions" aria-label="Library"></button><button id="bShape" class="b" popovertarget="mFrame" title="Shape of the video"></button></span>
+      <span class="g mid"><button class="t" id="pStart" title="Go to the start (Home)" aria-label="Go to the start"></button><button class="t" id="pBack" title="Back one frame (Left arrow)" aria-label="Back one frame"></button><button id="pPlay" title="Play or pause (Space)" aria-label="Play"></button><button class="t" id="pFwd" title="Forward one frame (Right arrow)" aria-label="Forward one frame"></button><button class="t" id="pEnd" title="Go to the end (End)" aria-label="Go to the end"></button><span id="time"><b></b> / <i></i></span></span>
+      <span class="g"><button class="t" id="pMute" title="Preview volume" aria-label="Preview volume" popovertarget="mVol"></button><button class="t" id="pSnap" title="Save this frame as a picture" aria-label="Save this frame as a picture"></button><button class="t" id="pFull" title="Full screen (F)" aria-label="Full screen"></button><button class="t only-s" id="oSide" title="Settings for what is selected" aria-label="Clip settings"></button></span>
+    </div>
+  </section>
+  <aside id="side" aria-label="Clip settings"></aside>
+</main>
+
+<div id="split" role="separator" aria-orientation="horizontal" aria-label="Timeline height" tabindex="0"></div>
+<section id="tl" aria-label="Timeline">
+  <div id="bar"><div id="tools" role="toolbar" aria-label="Editing tools"></div><span class="grow"></span>
+    <label class="sw" title="Edges stick to the marker, other clips and the start (N)"><input type="checkbox" id="tSnap" checked>Snap</label>
+    <label class="sw" title="When you delete or trim, later clips move up to fill the space"><input type="checkbox" id="tGap" checked>Close gaps</label>
+    <span class="zoom"><button id="zOut" title="Zoom out (−)" aria-label="Zoom out">−</button><input type="range" id="zR" min="0" max="100" step="1" aria-label="Timeline zoom"><button id="zIn" title="Zoom in (+)" aria-label="Zoom in">+</button><button id="zFit" title="Show the whole video (Shift+Z)">Fit</button></span></div>
+  <div id="tlv"><div id="tlc"><div id="rul"><div class="lh"><button id="tAddV" title="Add a video track">+ Video</button><button id="tAddA" title="Add an audio track">+ Audio</button></div><canvas></canvas></div><div id="lanes"></div><div id="rng" hidden><i data-r="a"></i><i data-r="b"></i><span><button data-g="del">Delete section</button><button data-g="keep">Keep only this</button><button data-g="x" aria-label="Clear the section" title="Clear (Esc)">×</button></span></div><div id="guide" hidden></div><div id="marq" hidden></div><div id="ph"><i></i></div></div></div>
+</section>
+
+<input type="file" id="file" multiple hidden>
+<input type="file" id="srtf" accept=".srt,.vtt,.txt" hidden>
+<input type="file" id="projf" accept=".json,.blip" hidden>
+
+<div popover id="mMain"><button data-m="new">New tab</button><button data-m="open">Open project file…</button><button data-m="save">Save project file</button><hr><button data-m="add">Add files…<kbd>Ctrl+I</kbd></button><button data-m="export">Export…<kbd>Ctrl+E</kbd></button><hr><button data-m="set">Settings…</button><button data-m="info">Playback info…</button><button data-m="keys">Keyboard shortcuts<kbd>?</kbd></button><hr><button data-m="update" hidden>Check for updates…</button><p id="ver"></p></div>
+<div popover id="mFrame"><h3>Shape of the video</h3><div id="shapes"></div><h3>How clips fill it</h3><div id="fills"><button data-f="fit"><b>Show everything</b>Bars where it doesn’t fit</button><button data-f="fill"><b>Fill the frame</b>Cuts off what doesn’t fit</button><button data-f="blur"><b>Blurred sides</b>A soft copy fills the bars</button></div><p class="note">Then drag the picture in the preview to choose what stays in view.</p><label class="lb">Background<input type="color" id="bgc"></label><label class="lb">Frame rate<select id="fpsS"><option>24</option><option>25</option><option>30</option><option>50</option><option>60</option></select></label></div>
+<div popover id="mVol"><input type="range" id="volR" min="0" max="100" value="100" aria-label="Preview volume"></div>
+<div popover id="mCtx"></div>
+
+<dialog id="dExp"><div id="xSet"><h2>Export video</h2>
+  <div class="x1"><label>Name<input type="text" id="xName" maxlength="80"></label><label>Format<select id="xFmt"><option value="mp4">MP4 (plays everywhere)</option><option value="webm">WebM (smaller, slower to make)</option><option value="mp3">MP3 (sound only)</option><option value="m4a">MP4 audio, .m4a (sound only)</option></select></label>
+  <label id="xLimL">Shrink to fit<select id="xLim"><option value="">No limit</option><option value="20">Discord free, 20 MB</option><option value="50">Discord Nitro Basic, 50 MB</option><option value="1000">Discord Nitro, 1 GB</option><option value="own">My own limit…</option></select></label><label id="xOwnL" hidden>Limit in MB<input type="number" id="xOwn" min="1" max="20000" value="10"></label>
+  <label id="xFpsL">Frame rate<select id="xFps"></select></label><label id="xQL">Quality<span class="seg s3" id="xQ"><button type="button" data-q="small">Smaller</button><button type="button" data-q="normal">Balanced</button><button type="button" data-q="high">Best</button></span></label></div>
+  <div id="xCards" role="radiogroup" aria-label="Resolution"></div><p class="note" id="xNote"></p>
+  <div class="go"><button class="b" id="xNo">Cancel</button><button class="pri" id="xGo">Export</button></div></div>
+  <div id="xRun" hidden><h2 id="xT">Making your video</h2><div class="bar" id="xBar"><i></i></div><p id="xP" class="note"></p><div class="go"><button class="b" id="xStop">Cancel</button><button class="b" id="xBack" hidden>Change settings</button><button class="pri" id="xSave" hidden>Save again</button><button class="pri" id="xDone" hidden>Done</button></div></div></dialog>
+<dialog id="dSet"><h2>Settings</h2><label>Theme<select id="sTheme"><option value="auto">Match the system</option><option value="dark">Dark</option><option value="light">Light</option></select></label><div class="lb">Accent color<div id="acc"></div></div><label>New picture length (seconds)<input type="number" id="sPic" min=".5" max="60" step=".5"></label><label>Transition length (seconds)<input type="number" id="sTr" min=".1" max="5" step=".1"></label><label>Warn when a file is over<select id="sDisc"><option value="1000">1 GB (Discord Nitro)</option><option value="50">50 MB (Nitro Basic)</option><option value="20">20 MB (Discord free)</option><option value="0">Never</option></select></label><label id="sUpdL" hidden>Check for updates when blip starts<input type="checkbox" id="sUpd"></label><p class="note" id="sStore"></p><form method="dialog" class="go"><button class="pri">Done</button></form></dialog>
+<dialog id="dKeys"><h2>Keyboard shortcuts</h2><dl id="keys"></dl><form method="dialog" class="go"><button class="pri">Close</button></form></dialog>
+<dialog id="dUpd"><h2 id="uT"></h2><p class="note" id="uP"></p><div id="uN" tabindex="0" hidden></div><div class="bar" id="uB" hidden><i></i></div><div class="go"><button class="b" id="uAll">All releases</button><span class="grow"></span><button class="b" id="uNo">Close</button><button class="pri" id="uGo" hidden></button></div></dialog>
+<dialog id="dInfo"><h2>Playback info</h2><p class="note">If the preview is slow, play for a few seconds, then copy this and paste it to Claude.</p><textarea id="infoT" rows="9" readonly aria-label="Playback info"></textarea><div class="go"><button class="b" id="infoC">Copy</button><form method="dialog"><button class="pri">Close</button></form></div></dialog>
+<dialog id="dPaste"><h2>Paste a script</h2><p class="note">Each line becomes one caption, starting at the timeline marker. You can move and stretch them afterwards.</p><textarea id="pasteT" rows="8" aria-label="Script"></textarea><div class="go"><button class="b" id="pasteNo">Cancel</button><button class="pri" id="pasteGo">Add captions</button></div></dialog>
+<input type="number" id="numEd" step="any" hidden aria-label="Exact value">
+<div id="toast" role="status" hidden></div><div id="drop" hidden><b>Drop to add</b></div>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>
