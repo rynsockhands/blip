@@ -4,7 +4,7 @@
   "version": "1.1.0",
   "description": "blip video editor",
   "scripts": {
-    "postinstall": "npm install --prefix app --no-audit --no-fund",
+    "postinstall": "node scripts/install-app.js",
     "prepare-app": "node scripts/prepare.js",
     "start": "npm run prepare-app && electron app",
     "dist": "npm run prepare-app && electron-builder --win nsis --x64 --publish never",
