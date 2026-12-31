@@ -1,6 +1,6 @@
 # blip
 
-a bare bones video editor for game clips. Cut out the good part, see how big the file will be, and share it.
+A bare bones video editor. Blip is for game clips.
 
 ![blip with a clip open](docs/screenshot.png)
 
